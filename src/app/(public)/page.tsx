@@ -3,6 +3,14 @@ import { COMPANY, FAQS, LECTURERS, PLANS, SUBJECTS } from "@/lib/content";
 import { subjectCatalogueStats } from "@/lib/engine";
 import { WhatsAppButton } from "@/components/ui";
 import Image from "next/image";
+import {
+  BookOpen,
+  ClipboardList,
+  Monitor,
+  ChartNoAxesCombined,
+  Award,
+} from "lucide-react";
+import { SubjectIcon } from "@/components/subject-icon";
 
 export default function HomePage() {
   const stats = subjectCatalogueStats();
@@ -148,13 +156,13 @@ export default function HomePage() {
             {SUBJECTS.map((s) => (
               <div
                 key={s.id}
-                className={`rounded-xl border-2 p-4 text-center ${
+                className={`rounded-xl border-2 p-2 text-center ${
                   s.compulsory
                     ? "border-gold-500 bg-gold-500/10"
                     : "border-neutral-200 bg-white dark:border-navy-800 dark:bg-navy-900/60"
                 }`}
               >
-                <div className="text-2xl" aria-hidden>
+                <div className="text-2xl text-gold-500" aria-hidden>
                   {s.icon}
                 </div>
                 <p className="mt-1 font-bold text-navy-900 dark:text-white">
@@ -210,43 +218,46 @@ export default function HomePage() {
       <section className="bg-navy-900 py-16 text-white">
         <div className="mx-auto max-w-7xl px-4">
           <h2 className="text-3xl font-black">Everything in one place</h2>
+
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
             {[
               [
-                "🎬",
+                BookOpen,
                 "Lesson Center",
                 "A lecture for every JAMB syllabus topic. Captions, transcripts, 240p and audio-only.",
               ],
               [
-                "🧠",
+                ClipboardList,
                 "Question Bank",
                 "Hundreds of questions per subject, by topic and difficulty, with worked explanations.",
               ],
               [
-                "🖥️",
+                Monitor,
                 "CBT Center",
                 "180 questions, 120 minutes, scored out of 400. Resumes after any interruption.",
               ],
               [
-                "📈",
+                ChartNoAxesCombined,
                 "Analytics & Insight Board",
                 "Predicted score, mastery heatmap and plain-language insights.",
               ],
               [
-                "🏅",
+                Award,
                 "Badges & leaderboards",
                 "XP, levels, streaks and verified-score boards that reward real learning.",
               ],
-            ].map(([icon, t, b]) => (
+            ].map(([Icon, t, b]) => (
               <div
-                key={t}
+                key={t as string}
                 className="rounded-2xl bg-white/5 p-5 ring-1 ring-white/10"
               >
-                <div className="text-2xl" aria-hidden>
-                  {icon}
+                <div className="text-2xl text-gold-500" aria-hidden>
+                  <Icon size={26} strokeWidth={1.7} />
                 </div>
-                <h3 className="mt-2 font-bold text-gold-500">{t}</h3>
-                <p className="mt-1 text-sm text-white/80">{b}</p>
+
+                <h3 className="mt-2 font-bold text-gold-500">{t as string}</h3>
+
+                <p className="mt-1 text-sm text-white/80">{b as string}</p>
               </div>
             ))}
           </div>
@@ -290,7 +301,7 @@ export default function HomePage() {
       <section className="bg-neutral-50 py-16 dark:bg-navy-900/40">
         <div className="mx-auto max-w-7xl px-4">
           <h2 className="text-3xl font-black text-navy-900 dark:text-white">
-            Your lecturers
+            Your Tutors
           </h2>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {LECTURERS.map((l) => (

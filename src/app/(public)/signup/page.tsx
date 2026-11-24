@@ -219,6 +219,7 @@ import { registerStudent, requestRegisterOtp } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
 import { NIGERIAN_STATES } from "@/data/states";
 import { LoadingButton } from "@/components/loading";
+import { Eye, EyeOff } from "lucide-react";
 
 const isEmail = (v: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
 const isPhone = (v: string) => /^\+?\d{10,14}$/.test(v);
@@ -243,6 +244,7 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [showPassword, setShowPassword] = useState(false);
 
   const set = (k: keyof typeof emptyForm, v: string | boolean) => setF((p) => ({ ...p, [k]: v }));
   const minor = f.dob !== "" && (Date.now() - new Date(f.dob).getTime()) / (365.25 * 86400000) < 18;
@@ -446,10 +448,40 @@ export default function SignupPage() {
             </select>
           </div>
 
-          <div>
+          {/* <div>
             <label htmlFor="password" className={label}>Password (8+ characters)</label>
             <input id="password" type="password" className="field" autoComplete="new-password" value={f.password} onChange={(e) => set("password", e.target.value)} />
-          </div>
+          </div> */}
+
+          <div>
+  <label htmlFor="password" className={label}>
+    Password (8+ characters)
+  </label>
+
+  <div className="relative">
+    <input
+      id="password"
+      type={showPassword ? "text" : "password"}
+      className="field pr-12"
+      autoComplete="new-password"
+      value={f.password}
+      onChange={(e) => set("password", e.target.value)}
+    />
+
+    <button
+      type="button"
+      onClick={() => setShowPassword((prev) => !prev)}
+      className="absolute inset-y-0 right-3 flex items-center text-neutral-500 hover:text-neutral-800 dark:text-white/60 dark:hover:text-white"
+      aria-label={showPassword ? "Hide password" : "Show password"}
+    >
+      {showPassword ? (
+        <EyeOff size={20} />
+      ) : (
+        <Eye size={20} />
+      )}
+    </button>
+  </div>
+</div>
 
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-1 h-4 w-4" checked={f.terms} onChange={(e) => set("terms", e.target.checked)} />

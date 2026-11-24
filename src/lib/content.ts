@@ -1,22 +1,33 @@
-/**
- * FRONTEND-ONLY PROTOTYPE DATA
- * ----------------------------
- * Every item below is static, in-memory mock content. There is no database and
- * no API. When the backend is built, replace the exports in this file with
- * fetch calls — the components consume these shapes and nothing else.
- */
+import type { LucideIcon } from "lucide-react";
+import { createElement, type ReactNode } from "react";
+
+
+import {
+  BookOpen,
+  Divide,
+  Telescope,
+  FlaskConical,
+  Dna,
+  ChartNoAxesColumn,
+  Store,
+  Landmark,
+} from "lucide-react";
 
 export type Subject = {
   id: string;
   code: string;
   name: string;
-  icon: string;
+  // icon: string;
   compulsory: boolean;
   questionsInMock: number;
   calculatorAllowed: boolean;
+  // icon: LucideIcon;
+  icon: ReactNode;
+
 };
 
 export type Topic = { id: string; subjectId: string; name: string; syllabusRef: string };
+
 
 export type Lesson = {
   id: string;
@@ -82,22 +93,27 @@ export const BANK_DETAILS = {
 
 /* ------------------------------- subjects ------------------------------- */
 
-const SUBJECT_SEED: [string, string, string, boolean, number, boolean][] = [
-  ["english", "English Language", "📖", true, 60, false],
-  ["mathematics", "Mathematics", "➗", false, 40, true],
-  ["physics", "Physics", "🔭", false, 40, true],
-  ["chemistry", "Chemistry", "⚗️", false, 40, true],
-  ["biology", "Biology", "🧬", false, 40, false],
-  ["economics", "Economics", "📊", false, 40, true],
-  ["commerce", "Commerce", "🏪", false, 40, true],
-  ["government", "Government", "🏛️", false, 40, false],
-];
+const SUBJECT_SEED = [
+  ["english", "English Language", BookOpen, true, 60, false],
+  ["mathematics", "Mathematics", Divide, false, 40, true],
+  ["physics", "Physics", Telescope, false, 40, true],
+  ["chemistry", "Chemistry", FlaskConical, false, 40, true],
+  ["biology", "Biology", Dna, false, 40, false],
+  ["economics", "Economics", ChartNoAxesColumn, false, 40, true],
+  ["commerce", "Commerce", Store, false, 40, true],
+  ["government", "Government", Landmark, false, 40, false],
+] as const;
 
 export const SUBJECTS: Subject[] = SUBJECT_SEED.map(([code, name, icon, compulsory, questionsInMock, calc]) => ({
   id: code,
   code,
   name,
-  icon,
+  icon: createElement(icon, {
+  size: "1em",
+  strokeWidth: 1.8,
+  "aria-hidden": true,
+  className: "inline-block align-[-0.125em]",
+}),
   compulsory,
   questionsInMock,
   calculatorAllowed: calc,
