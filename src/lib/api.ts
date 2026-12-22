@@ -15,7 +15,7 @@ export const errorMessage = (e: unknown) =>
 type ApiInit = Omit<RequestInit, "headers"> & {
   headers?: Record<string, string>;
   auth?: boolean;      // attach the bearer token (default true)
-  timeoutMs?: number;  // default 75s, enough for a cold start
+  timeoutMs?: number;  // default 75s
   silent?: boolean;    // skip the global loading bar (for background polling)
 };
 
