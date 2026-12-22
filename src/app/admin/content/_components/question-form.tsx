@@ -1,14 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import useSWR from "swr";
 import { api, errorMessage } from "@/lib/api";
-import type { Difficulty, Topic } from "@/lib/admin-types";
+import type { Difficulty, Paginated, Subtopic, Topic } from "@/lib/admin-types";
 import { LoadingButton } from "@/components/loading";
 import { LABELS, useRefreshContent, type SetBanner } from "./hooks";
 
 export function QuestionForm({ topics, setBanner }: { topics: Topic[]; setBanner: SetBanner }) {
   const refresh = useRefreshContent();
   const [topicId, setTopicId] = useState("");
+  const [subtopicId, setSubtopicId] = useState("");
+  const [newSub, setNewSub] = useState("");
+  const [addingSub, setAddingSub] = useState(false);
   const [stem, setStem] = useState("");
   const [opts, setOpts] = useState(["", "", "", ""]);
   const [correct, setCorrect] = useState<string>("A");
@@ -19,6 +23,33 @@ export function QuestionForm({ topics, setBanner }: { topics: Topic[]; setBanner
   const [error, setError] = useState<string | null>(null);
 
   const topic = topicId || topics[0]?.id || "";
+
+  const subsQ = useSWR<Paginated<Subtopic>>(
+    topic ? `/api/v1/admin/subtopics/?topic=${topic}&page_size=200` : null,
+    (k: string) => api<Paginated<Subtopic>>(k),
+    { revalidateOnFocus: false },
+  );
+  const subtopics = subsQ.data?.results ?? [];
+
+  async function addSubtopic() {
+    const title = newSub.trim();
+    if (!topic || !title || addingSub) return;
+    setAddingSub(true);
+    setError(null);
+    try {
+      const created = await api<Subtopic>("/api/v1/admin/subtopics/", {
+        method: "POST",
+        body: JSON.stringify({ topic, title, sort_order: subtopics.length + 1 }),
+      });
+      await subsQ.mutate();
+      setSubtopicId(created.id);
+      setNewSub("");
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setAddingSub(false);
+    }
+  }
 
   async function submit(mode: "draft" | "review") {
     const cleaned = opts.map((o) => o.trim());
@@ -37,7 +68,7 @@ export function QuestionForm({ topics, setBanner }: { topics: Topic[]; setBanner
         method: "POST",
         body: JSON.stringify({
           topic_id: topic,
-          subtopic_id: null,
+          subtopic_id: subtopicId || null,
           stem: stem.trim(),
           hint: hint.trim(),
           explanation: explanation.trim(),
@@ -83,10 +114,45 @@ export function QuestionForm({ topics, setBanner }: { topics: Topic[]; setBanner
     >
       <h2 className="text-lg font-black text-navy-900 dark:text-white">New question (rich text &amp; formulas)</h2>
       <label className="block text-sm font-semibold">Topic
-        <select className="field mt-1" value={topic} onChange={(e) => setTopicId(e.target.value)}>
+        <select
+          className="field mt-1"
+          value={topic}
+          onChange={(e) => {
+            setTopicId(e.target.value);
+            setSubtopicId("");
+          }}
+        >
           {topics.map((t) => <option key={t.id} value={t.id}>{t.syllabus_ref ? `${t.syllabus_ref} · ` : ""}{t.title}</option>)}
         </select>
       </label>
+
+      <div>
+        <label className="block text-sm font-semibold">Subtopic (optional)
+          <select className="field mt-1" value={subtopicId} onChange={(e) => setSubtopicId(e.target.value)}>
+            <option value="">{subtopics.length ? "No subtopic" : "No subtopics yet"}</option>
+            {subtopics.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+          </select>
+        </label>
+        <div className="mt-2 flex gap-2">
+          <input
+            className="field"
+            aria-label="New subtopic name"
+            placeholder="New subtopic name"
+            value={newSub}
+            onChange={(e) => setNewSub(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addSubtopic();
+              }
+            }}
+          />
+          <button type="button" className="btn-ghost shrink-0" disabled={addingSub || !newSub.trim()} onClick={addSubtopic}>
+            {addingSub ? "Adding…" : "Add"}
+          </button>
+        </div>
+      </div>
+
       <label className="block text-sm font-semibold">Stem
         <textarea rows={2} className="field mt-1" value={stem} onChange={(e) => setStem(e.target.value)} placeholder="Supports LaTeX-style formulas, e.g. x^2 + 3x - 4 = 0" />
       </label>
