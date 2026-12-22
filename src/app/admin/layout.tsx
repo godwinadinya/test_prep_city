@@ -36,6 +36,9 @@ const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin/system", label: "System", icon: Settings },
 ];
 
+// These items open a list of subjects. Each subject link goes to `${href}?subject=${code}`.
+const SUBJECT_MENUS = ["/admin/content", "/admin/syllabus"];
+
 const isActive = (pathname: string, href: string) =>
   href === "/admin"
     ? pathname === "/admin"
@@ -43,18 +46,16 @@ const isActive = (pathname: string, href: string) =>
 
 function NavList({ pathname, mobile }: { pathname: string; mobile?: boolean }) {
   const params = useSearchParams();
-  const [pinned, setPinned] = useState(false);
-  const [hover, setHover] = useState(false);
+  const [pinned, setPinned] = useState<string | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
 
-  const onContent = isActive(pathname, "/admin/content");
   const current = params.get("subject") || SUBJECTS[0].code;
-  const show = pinned || hover;
 
   // Close the subject list after any navigation (including picking a subject).
   const key = params.toString();
   useEffect(() => {
-    setPinned(false);
-    setHover(false);
+    setPinned(null);
+    setHover(null);
   }, [pathname, key]);
 
   const colors = (active: boolean) =>
@@ -96,7 +97,7 @@ function NavList({ pathname, mobile }: { pathname: string; mobile?: boolean }) {
         const active = isActive(pathname, n.href);
         const Icon = n.icon;
 
-        if (n.href !== "/admin/content") {
+        if (!SUBJECT_MENUS.includes(n.href)) {
           return (
             <li key={n.href}>
               <Link
@@ -111,18 +112,20 @@ function NavList({ pathname, mobile }: { pathname: string; mobile?: boolean }) {
           );
         }
 
+        const show = pinned === n.href || hover === n.href;
+
         return (
           <li
             key={n.href}
             className="relative"
             onMouseEnter={() => {
-              if (!mobile) setHover(true);
+              if (!mobile) setHover(n.href);
             }}
-            onMouseLeave={() => setHover(false)}
+            onMouseLeave={() => setHover(null)}
           >
             <div className={pill(active)}>
               <Link
-                href="/admin/content"
+                href={n.href}
                 aria-current={active ? "page" : undefined}
                 className={linkInner}
               >
@@ -133,7 +136,7 @@ function NavList({ pathname, mobile }: { pathname: string; mobile?: boolean }) {
                 type="button"
                 aria-expanded={show}
                 aria-label={show ? "Hide subjects" : "Show subjects"}
-                onClick={() => setPinned((p) => !p)}
+                onClick={() => setPinned((p) => (p === n.href ? null : n.href))}
                 className="mr-1 rounded-lg p-1.5 hover:bg-black/10"
               >
                 <ChevronDown
@@ -156,11 +159,11 @@ function NavList({ pathname, mobile }: { pathname: string; mobile?: boolean }) {
                 }
               >
                 {SUBJECTS.map((s) => {
-                  const subActive = onContent && current === s.code;
+                  const subActive = active && current === s.code;
                   return (
                     <li key={s.code}>
                       <Link
-                        href={`/admin/content?subject=${s.code}`}
+                        href={`${n.href}?subject=${s.code}`}
                         aria-current={subActive ? "page" : undefined}
                         className={subClass(subActive)}
                       >
