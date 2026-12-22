@@ -177,6 +177,8 @@ export type Lesson = {
   id: string;
   title: string;
   summary: string;
+  video_url: string;
+  lecturer: string | null;
   duration_seconds: number;
   status: LessonStatus;
   is_free_sample: boolean;
@@ -184,6 +186,14 @@ export type Lesson = {
   published_at: string | null;
   topic: string;
   subtopic: string | null;
+};
+
+export type Subtopic = {
+  id: string;
+  title: string;
+  syllabus_ref: string;
+  sort_order: number;
+  topic: string;
 };
 
 export type QuestionStatus = "draft" | "in_review" | "approved" | "retired";

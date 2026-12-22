@@ -1,126 +1,183 @@
-
-// "use client";
-
-// import Link from "next/link";
-// import { useRouter, usePathname } from "next/navigation";
-// import { useEffect, type ReactNode } from "react";
-// import { useStore } from "@/lib/store";
-// import { ThemeToggle } from "@/components/ui";
-// import { AdminProviders } from "./providers";
-
-// const NAV = [
-//   { href: "/admin", label: "Overview", icon: "📊" },
-//   { href: "/admin/users", label: "Users", icon: "👥" },
-//   { href: "/admin/content", label: "Content", icon: "📚" },
-//   { href: "/admin/syllabus", label: "Syllabus coverage", icon: "🗺️" },
-//   { href: "/admin/exams", label: "Exams", icon: "🖥️" },
-//   { href: "/admin/gamification", label: "Gamification", icon: "🏅" },
-//   { href: "/admin/billing", label: "Billing", icon: "💳" },
-//   { href: "/admin/notifications", label: "Notifications", icon: "🔔" },
-//   { href: "/admin/reports", label: "Reports", icon: "📈" },
-//   { href: "/admin/system", label: "System", icon: "🛠️" },
-// ];
-
-// export default function AdminLayout({ children }: { children: ReactNode }) {
-//   const router = useRouter();
-//   const pathname = usePathname();
-//   const { state, ready, logout } = useStore();
-
-//   const isActive = (href: string) =>
-//     href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(href + "/");
-
-//   useEffect(() => {
-//     if (!ready) return;
-//     if (!state.user) router.replace("/login");
-//     else if (state.user.role !== "super_admin") router.replace("/app");
-//   }, [ready, state.user, router]);
-
-//   if (!ready || state.user?.role !== "super_admin") {
-//     return <div className="grid min-h-screen place-items-center text-sm text-neutral-500">Loading admin…</div>;
-//   }
-
-//   return (
-//     <AdminProviders>
-//       <div className="min-h-screen bg-neutral-50 dark:bg-surface-dark">
-//         <header className="sticky top-0 z-40 bg-navy-900 text-white">
-//           <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
-//             <Link href="/admin" className="text-lg font-black">
-//               Test Prep City <span className="text-gold-500">· Super Admin</span>
-//             </Link>
-//             <div className="flex items-center gap-3 text-sm">
-//               <span className="hidden sm:inline">{state.user.name}</span>
-//               <ThemeToggle />
-//               <button
-//                 type="button"
-//                 onClick={() => {
-//                   logout();
-//                   router.push("/");
-//                 }}
-//                 className="rounded-lg border border-white/30 px-3 py-1 font-semibold"
-//               >
-//                 Log out
-//               </button>
-//             </div>
-//           </div>
-//         </header>
-
-//         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 lg:flex-row">
-//           <nav aria-label="Admin sections" className="lg:w-56 lg:shrink-0">
-//             <ul className="flex gap-1 overflow-x-auto lg:sticky lg:top-24 lg:block lg:space-y-1">
-//               {NAV.map((n) => {
-//                 const active = isActive(n.href);
-//                 return (
-//                   <li key={n.href}>
-//                     <Link
-//                       href={n.href}
-//                       aria-current={active ? "page" : undefined}
-//                       className={
-//                         "flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition-colors " +
-//                         (active
-//                           ? "bg-navy-900 text-white dark:bg-gold-500 dark:text-navy-900"
-//                           : "text-navy-900 hover:bg-navy-100 dark:text-white dark:hover:bg-navy-900")
-//                       }
-//                     >
-//                       <span aria-hidden>{n.icon}</span> {n.label}
-//                     </Link>
-//                   </li>
-//                 );
-//               })}
-//             </ul>
-//           </nav>
-//           <main id="main" className="min-w-0 flex-1">{children}</main>
-//         </div>
-//       </div>
-//     </AdminProviders>
-//   );
-// }
-
-
-
-
-
 "use client";
 
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
 import { ThemeToggle } from "@/components/ui";
 import { signOut, useAuth } from "@/lib/use-auth";
 import { AdminProviders } from "./providers";
 import { PageLoader } from "@/components/loading";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
+import {
+  Bell,
+  ChevronDown,
+  CreditCard,
+  LayoutDashboard,
+  Library,
+  Map as MapIcon,
+  Medal,
+  Monitor,
+  Settings,
+  TrendingUp,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { SUBJECTS } from "@/lib/content";
 
-const NAV = [
-  { href: "/admin", label: "Overview", icon: "📊" },
-  { href: "/admin/users", label: "Users", icon: "👥" },
-  { href: "/admin/content", label: "Content", icon: "📚" },
-  { href: "/admin/syllabus", label: "Syllabus coverage", icon: "🗺️" },
-  { href: "/admin/exams", label: "Exams", icon: "🖥️" },
-  { href: "/admin/gamification", label: "Gamification", icon: "🏅" },
-  { href: "/admin/billing", label: "Billing", icon: "💳" },
-  { href: "/admin/notifications", label: "Notifications", icon: "🔔" },
-  { href: "/admin/reports", label: "Reports", icon: "📈" },
-  { href: "/admin/system", label: "System", icon: "🛠️" },
+const NAV: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: "/admin", label: "Overview", icon: LayoutDashboard },
+  { href: "/admin/users", label: "Users", icon: Users },
+  { href: "/admin/content", label: "Content", icon: Library },
+  { href: "/admin/syllabus", label: "Syllabus coverage", icon: MapIcon },
+  { href: "/admin/exams", label: "Exams", icon: Monitor },
+  { href: "/admin/gamification", label: "Gamification", icon: Medal },
+  { href: "/admin/billing", label: "Billing", icon: CreditCard },
+  { href: "/admin/notifications", label: "Notifications", icon: Bell },
+  { href: "/admin/reports", label: "Reports", icon: TrendingUp },
+  { href: "/admin/system", label: "System", icon: Settings },
 ];
+
+const isActive = (pathname: string, href: string) =>
+  href === "/admin"
+    ? pathname === "/admin"
+    : pathname === href || pathname.startsWith(href + "/");
+
+function NavList({ pathname, mobile }: { pathname: string; mobile?: boolean }) {
+  const params = useSearchParams();
+  const [pinned, setPinned] = useState(false);
+  const [hover, setHover] = useState(false);
+
+  const onContent = isActive(pathname, "/admin/content");
+  const current = params.get("subject") || SUBJECTS[0].code;
+  const show = pinned || hover;
+
+  // Close the subject list after any navigation (including picking a subject).
+  const key = params.toString();
+  useEffect(() => {
+    setPinned(false);
+    setHover(false);
+  }, [pathname, key]);
+
+  const colors = (active: boolean) =>
+    mobile
+      ? active
+        ? "bg-gold-500 text-navy-900"
+        : "text-white hover:bg-white/10"
+      : active
+        ? "bg-navy-900 text-white dark:bg-gold-500 dark:text-navy-900"
+        : "text-navy-900 hover:bg-navy-100 dark:text-white dark:hover:bg-navy-900";
+
+  const pill = (active: boolean) =>
+    "flex items-center rounded-xl text-sm font-semibold transition-colors " +
+    colors(active);
+
+  const linkInner =
+    "flex flex-1 items-center gap-2 whitespace-nowrap px-3 " +
+    (mobile ? "py-2.5" : "py-2");
+
+  const subClass = (active: boolean) =>
+    "flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm transition-colors " +
+    (mobile
+      ? active
+        ? "bg-white/15 font-bold text-white"
+        : "text-white/80 hover:bg-white/10"
+      : active
+        ? "bg-gold-500/25 font-bold text-navy-900 dark:text-gold-500"
+        : "text-navy-900/80 hover:bg-navy-100 dark:text-white/80 dark:hover:bg-navy-900");
+
+  return (
+    <ul
+      className={
+        mobile
+          ? "flex max-h-[calc(100vh-80px)] flex-col gap-1 overflow-y-auto px-4 pt-2"
+          : "lg:sticky lg:top-24 lg:space-y-1"
+      }
+    >
+      {NAV.map((n) => {
+        const active = isActive(pathname, n.href);
+        const Icon = n.icon;
+
+        if (n.href !== "/admin/content") {
+          return (
+            <li key={n.href}>
+              <Link
+                href={n.href}
+                aria-current={active ? "page" : undefined}
+                className={pill(active) + " " + linkInner}
+              >
+                <Icon size={18} strokeWidth={1.8} aria-hidden />
+                {n.label}
+              </Link>
+            </li>
+          );
+        }
+
+        return (
+          <li
+            key={n.href}
+            className="relative"
+            onMouseEnter={() => {
+              if (!mobile) setHover(true);
+            }}
+            onMouseLeave={() => setHover(false)}
+          >
+            <div className={pill(active)}>
+              <Link
+                href="/admin/content"
+                aria-current={active ? "page" : undefined}
+                className={linkInner}
+              >
+                <Icon size={18} strokeWidth={1.8} aria-hidden />
+                {n.label}
+              </Link>
+              <button
+                type="button"
+                aria-expanded={show}
+                aria-label={show ? "Hide subjects" : "Show subjects"}
+                onClick={() => setPinned((p) => !p)}
+                className="mr-1 rounded-lg p-1.5 hover:bg-black/10"
+              >
+                <ChevronDown
+                  size={16}
+                  strokeWidth={2}
+                  aria-hidden
+                  className={
+                    "transition-transform " + (show ? "rotate-180" : "")
+                  }
+                />
+              </button>
+            </div>
+
+            {show ? (
+              <ul
+                className={
+                  mobile
+                    ? "ml-5 mt-1 space-y-0.5 border-l border-white/20 pl-2"
+                    : "absolute left-12 right-[-2.5rem] top-full z-30 space-y-0.5 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-navy-900"
+                }
+              >
+                {SUBJECTS.map((s) => {
+                  const subActive = onContent && current === s.code;
+                  return (
+                    <li key={s.code}>
+                      <Link
+                        href={`/admin/content?subject=${s.code}`}
+                        aria-current={subActive ? "page" : undefined}
+                        className={subClass(subActive)}
+                      >
+                        <span aria-hidden>{s.icon}</span>
+                        {s.name.replace(/\s+Language$/, "")}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -133,21 +190,27 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     setIsMenuOpen(false);
   }, [pathname]);
 
-  const isActive = (href: string) =>
-    href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(href + "/");
-
   useEffect(() => {
     if (auth.status === "anon") router.replace("/login");
-    else if (auth.status === "authed" && auth.user?.role !== "super_admin") router.replace("/app");
+    else if (auth.status === "authed" && auth.user?.role !== "super_admin")
+      router.replace("/app");
   }, [auth.status, auth.user?.role, router]);
 
   if (auth.status === "error") {
     return (
       <div className="grid min-h-screen place-items-center px-4 text-center">
         <div>
-          <p className="font-bold text-navy-900 dark:text-white">Couldn&apos;t reach the server.</p>
+          <p className="font-bold text-navy-900 dark:text-white">
+            Couldn&apos;t reach the server.
+          </p>
           <p className="mt-1 text-sm text-neutral-500">{auth.message}</p>
-          <button type="button" onClick={auth.retry} className="btn-primary mt-4">Try again</button>
+          <button
+            type="button"
+            onClick={auth.retry}
+            className="btn-primary mt-4"
+          >
+            Try again
+          </button>
         </div>
       </div>
     );
@@ -162,9 +225,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <AdminProviders>
       <div className="min-h-screen bg-neutral-50 dark:bg-surface-dark">
-              <header className="sticky top-0 z-40 bg-navy-900 text-white">
+        <header className="sticky top-0 z-40 bg-navy-900 text-white">
           <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
-            
             {/* Left: Hamburger + Logo */}
             <div className="flex items-center gap-2 sm:gap-3">
               <button
@@ -173,17 +235,37 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 className="-ml-2 rounded-lg p-2 hover:bg-white/10 lg:hidden"
                 aria-label="Toggle navigation menu"
               >
-                <svg className="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg
+                  className="h-5 w-5 sm:h-6 sm:w-6"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
                   {isMenuOpen ? (
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
                   ) : (
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M4 6h16M4 12h16M4 18h16"
+                    />
                   )}
                 </svg>
               </button>
-              <Link href="/admin" className="flex flex-col sm:flex-row sm:items-center text-sm sm:text-lg font-black leading-tight sm:leading-normal">
+              <Link
+                href="/admin"
+                className="flex flex-col sm:flex-row sm:items-center text-sm sm:text-lg font-black leading-tight sm:leading-normal"
+              >
                 <span>Test Prep City</span>
-                <span className="text-[10px] sm:text-base text-gold-500 sm:ml-1">· Super Admin</span>
+                <span className="text-[10px] sm:text-base text-gold-500 sm:ml-1">
+                  · Super Admin
+                </span>
               </Link>
             </div>
 
@@ -207,58 +289,27 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           {/* Mobile Dropdown Menu */}
           {isMenuOpen && (
             <div className="border-t border-white/10 bg-navy-900 pb-4 lg:hidden">
-              <ul className="flex max-h-[calc(100vh-80px)] flex-col gap-1 overflow-y-auto px-4 pt-2">
-                {NAV.map((n) => {
-                  const active = isActive(n.href);
-                  return (
-                    <li key={n.href}>
-                      <Link
-                        href={n.href}
-                        className={
-                          "flex items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors " +
-                          (active
-                            ? "bg-gold-500 text-navy-900"
-                            : "text-white hover:bg-white/10")
-                        }
-                      >
-                        <span aria-hidden>{n.icon}</span> {n.label}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+              <Suspense fallback={null}>
+                <NavList pathname={pathname} mobile />
+              </Suspense>
             </div>
           )}
         </header>
 
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 lg:flex-row">
-          
           {/* Desktop Sidebar (Hidden on Mobile) */}
-          <nav aria-label="Admin sections" className="hidden lg:block lg:w-56 lg:shrink-0">
-            <ul className="lg:sticky lg:top-24 lg:space-y-1">
-              {NAV.map((n) => {
-                const active = isActive(n.href);
-                return (
-                  <li key={n.href}>
-                    <Link
-                      href={n.href}
-                      aria-current={active ? "page" : undefined}
-                      className={
-                        "flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition-colors " +
-                        (active
-                          ? "bg-navy-900 text-white dark:bg-gold-500 dark:text-navy-900"
-                          : "text-navy-900 hover:bg-navy-100 dark:text-white dark:hover:bg-navy-900")
-                      }
-                    >
-                      <span aria-hidden>{n.icon}</span> {n.label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+          <nav
+            aria-label="Admin sections"
+            className="hidden lg:block lg:w-56 lg:shrink-0"
+          >
+            <Suspense fallback={null}>
+              <NavList pathname={pathname} />
+            </Suspense>
           </nav>
 
-          <main id="main" className="min-w-0 flex-1">{children}</main>
+          <main id="main" className="min-w-0 flex-1">
+            {children}
+          </main>
         </div>
       </div>
     </AdminProviders>

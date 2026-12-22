@@ -32,7 +32,7 @@ export type Topic = { id: string; subjectId: string; name: string; syllabusRef: 
 export type Lesson = {
   id: string;
   topicId: string;
-  subjectId: string;
+  subjectId: string; 
   title: string;
   durationMinutes: number;
   videoUrl: string;

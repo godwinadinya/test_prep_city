@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import useSWR from "swr";
 import { api, errorMessage } from "@/lib/api";
-import type { Lesson, Topic } from "@/lib/admin-types";
+import type { Lesson, Paginated, Subtopic, Topic } from "@/lib/admin-types";
 import { Spinner } from "@/components/loading";
 import { byOrder, outlineBtn, useRefreshContent, type SetBanner } from "./hooks";
 
@@ -17,6 +18,14 @@ export function LecturePublishing(props: {
   const refresh = useRefreshContent();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
+
+  // Subtopic names, so each row can show where the lecture sits.
+  const { data: subs } = useSWR<Paginated<Subtopic>>(
+    "/api/v1/admin/subtopics/?page_size=200",
+    (url: string) => api<Paginated<Subtopic>>(url),
+    { revalidateOnFocus: false },
+  );
+  const subtopicTitle = new Map((subs?.results ?? []).map((s) => [s.id, s.title]));
 
   const sorted = [...lessons].sort((a, b) => {
     const ta = topicsById.get(a.topic);
@@ -50,25 +59,52 @@ export function LecturePublishing(props: {
       ) : (
         <>
           <ul className="mt-3 space-y-1 text-sm">
-            {rows.map((l) => (
-              <li key={l.id} className="flex flex-wrap items-center gap-2 border-b border-neutral-200 py-1 dark:border-navy-800">
-                <span className="min-w-0 flex-1 truncate">
-                  {l.title}
-                  <span className="ml-2 text-xs text-neutral-500 dark:text-white/60">{topicsById.get(l.topic)?.title ?? ""}</span>
-                </span>
-                <span className="text-xs capitalize text-neutral-500 dark:text-white/60">{l.status}</span>
-                {l.status === "archived" ? null : (
-                  <button
-                    type="button"
-                    disabled={busyId === l.id}
-                    onClick={() => act(l, l.status === "published" ? "unpublish" : "publish")}
-                    className={outlineBtn}
-                  >
-                    {busyId === l.id ? "Working…" : l.status === "published" ? "Unpublish" : "Publish"}
-                  </button>
-                )}
-              </li>
-            ))}
+            {rows.map((l) => {
+              const where = [
+                topicsById.get(l.topic)?.title,
+                l.subtopic ? subtopicTitle.get(l.subtopic) : null,
+                l.lecturer,
+              ]
+                .filter(Boolean)
+                .join(" · ");
+              const safeVideo = l.video_url && l.video_url.startsWith("https://") ? l.video_url : null;
+
+              return (
+                <li key={l.id} className="flex flex-wrap items-center gap-2 border-b border-neutral-200 py-1.5 dark:border-navy-800">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{l.title}</span>
+                    {where ? (
+                      <span className="block truncate text-xs text-neutral-500 dark:text-white/60">{where}</span>
+                    ) : null}
+                  </span>
+
+                  {safeVideo ? (
+                    <a
+                      href={safeVideo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-semibold text-navy-900 underline dark:text-gold-500"
+                    >
+                      Video
+                    </a>
+                  ) : (
+                    <span className="text-xs text-amber-700 dark:text-amber-400">No video</span>
+                  )}
+
+                  <span className="text-xs capitalize text-neutral-500 dark:text-white/60">{l.status}</span>
+                  {l.status === "archived" ? null : (
+                    <button
+                      type="button"
+                      disabled={busyId === l.id}
+                      onClick={() => act(l, l.status === "published" ? "unpublish" : "publish")}
+                      className={outlineBtn}
+                    >
+                      {busyId === l.id ? "Working…" : l.status === "published" ? "Unpublish" : "Publish"}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
           {sorted.length > 12 ? (
             <button type="button" onClick={() => setShowAll((v) => !v)} className="mt-2 text-sm font-semibold text-navy-900 underline dark:text-gold-500">
