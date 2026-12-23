@@ -2,9 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
+import { useSWRConfig } from "swr";
 import { useStore } from "@/lib/store";
 import { ThemeToggle } from "@/components/ui";
 import { useRouter, usePathname } from "next/navigation";
+import { ApiError } from "@/lib/api";
+import { signOut } from "@/lib/use-auth";
+import { useGamification, useMe } from "@/lib/student-api";
 
 const NAV = [
   { href: "/app", label: "Home", icon: "🏠" },
@@ -18,20 +22,35 @@ const NAV = [
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { state, ready, xp, level, logout } = useStore();
+  const { mutate } = useSWRConfig();
+  const { state, ready, logout } = useStore();
   const pathname = usePathname();
+
+  // Real account and XP come from the API. The pages share these requests, so each one is made once.
+  const me = useMe();
+  const gami = useGamification();
 
   const isActive = (href: string) =>
     href === "/app"
       ? pathname === "/app"
       : pathname === href || pathname.startsWith(href + "/");
 
+  // DUMMY: the "onboarding complete" flag and the plan still come from the old on-device store.
   useEffect(() => {
     if (!ready) return;
     if (!state.user) router.replace("/login");
     else if (state.user.role === "super_admin") router.replace("/admin");
     else if (!state.profile.onboardingComplete) router.replace("/onboarding");
   }, [ready, state.user, state.profile.onboardingComplete, router]);
+
+  // The API is the source of truth for who is logged in.
+  useEffect(() => {
+    if (me.error instanceof ApiError && (me.error.status === 401 || me.error.status === 403)) {
+      router.replace("/login");
+    } else if (me.data?.role === "super_admin") {
+      router.replace("/admin");
+    }
+  }, [me.error, me.data, router]);
 
   if (!ready || !state.user || !state.profile.onboardingComplete) {
     return (
@@ -48,6 +67,13 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         ? "Monthly"
         : "Yearly";
 
+  function logOut() {
+    signOut(); // clears the real session
+    logout(); // clears the on-device demo store
+    mutate(() => true, undefined, { revalidate: false }); // so the next person doesn't see this one's data
+    router.push("/");
+  }
+
   return (
     <div className="min-h-screen bg-neutral-50 dark:bg-surface-dark">
       <header className="sticky top-0 z-40 bg-navy-900 text-white">
@@ -56,9 +82,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             Test Prep <span className="text-gold-500">City</span>
           </Link>
           <div className="flex items-center gap-3 text-sm">
-            <span className="hidden rounded-full bg-white/10 px-3 py-1 font-semibold sm:inline">
-              ⚡ {xp.toLocaleString()} XP · Lv {level.level} {level.tier}
-            </span>
+            {gami.data ? (
+              <span className="hidden rounded-full bg-white/10 px-3 py-1 font-semibold sm:inline">
+                ⚡ {gami.data.xp.toLocaleString()} XP · Lv {gami.data.level.level} {gami.data.level.name}
+              </span>
+            ) : null}
+            {/* DUMMY: the plan badge comes from the demo store until billing is connected. */}
             <span
               className={
                 "rounded-full px-3 py-1 text-xs font-bold " +
@@ -72,10 +101,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <ThemeToggle />
             <button
               type="button"
-              onClick={() => {
-                logout();
-                router.push("/");
-              }}
+              onClick={logOut}
               className="rounded-lg border border-white/30 px-3 py-1 text-sm font-semibold"
             >
               Log out

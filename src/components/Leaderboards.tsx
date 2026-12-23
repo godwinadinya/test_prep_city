@@ -2,106 +2,89 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { DEMO_LEADERBOARD } from "@/lib/content";
-import { LEVEL_TIERS, XP_RULES } from "@/lib/engine";
-import { useStore } from "@/lib/store";
-import { Progress } from "@/components/ui";
+import { Skeleton } from "@/components/loading";
+import { parseBoard, useLeaderboard, type Board, type BoardRow, type Period } from "@/lib/student-api";
+
+const BOARDS: [Board, string][] = [["xp", "XP board"], ["mock", "Verified mock scores"]];
+const PERIODS: [Period, string][] = [["weekly", "This week"], ["monthly", "This month"], ["all", "All time"]];
+
+function Row({ r, board }: { r: BoardRow; board: Board }) {
+  return (
+    <li
+      className={
+        "flex items-center gap-3 rounded-xl border p-3 " +
+        (r.me ? "border-gold-500 bg-gold-500/10" : "border-neutral-200 dark:border-navy-800")
+      }
+    >
+      <span className="w-8 text-center font-black text-navy-900 dark:text-white">{r.rank}</span>
+      <span className="text-xl" aria-hidden>{r.avatar}</span>
+      <span className="flex-1 font-semibold">{r.name}{r.me ? " (you)" : ""}</span>
+      <span className="font-bold text-navy-900 dark:text-gold-500">{board === "mock" ? `${r.value}/400` : `${r.value.toLocaleString()} XP`}</span>
+    </li>
+  );
+}
 
 export default function Leaderboards() {
-    const { state, xp, level, badges } = useStore();
-      const [board, setBoard] = useState<"xp" | "mock">("xp");
-      const [scope, setScope] = useState<"weekly" | "monthly" | "all">("weekly");
-    
-      const since = scope === "weekly" ? 7 : scope === "monthly" ? 30 : 36500;
-      const myXp = state.xpEvents
-        .filter((e) => new Date(e.at).getTime() >= Date.now() - since * 86400000)
-        .reduce((a, e) => a + e.amount, 0);
-      const myBestMock = state.exams
-        .filter((e) => e.status === "submitted" && e.type === "full_mock")
-        .reduce((m, e) => Math.max(m, Math.round(((e.score ?? 0) / e.maxScore) * 400)), 0);
-    
-      const peers = DEMO_LEADERBOARD.map((p) => ({
-        ...p,
-        xp: scope === "weekly" ? Math.round(p.xp * 0.35) : scope === "monthly" ? Math.round(p.xp * 0.8) : p.xp,
-        me: false,
-      }));
-      const me = {
-        nickname: state.profile.nickname + " (you)",
-        avatar: state.profile.avatar,
-        xp: myXp,
-        bestMock: myBestMock,
-        me: true,
-      };
-      const rows = [...peers, me]
-        .filter((r) => r.me || state.profile.leaderboardVisible || true)
-        .sort((a, b) => (board === "mock" ? b.bestMock - a.bestMock : b.xp - a.xp));
-      const myIndex = rows.findIndex((r) => r.me);
-      const windowStart = myIndex > 5 ? Math.max(0, myIndex - 2) : 0;
-      const windowRows = rows.slice(windowStart, windowStart + (myIndex > 5 ? 5 : 10));
-      const earned = badges.filter((b) => b.earned).length;
-     return (
-     <>
-     <section className="card dark:text-white">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-lg font-black text-navy-900 dark:text-white">Leaderboards</h2>
-              <div className="flex flex-wrap gap-2 text-sm">
-                {([["xp", "XP board"], ["mock", "Verified mock scores"]] as const).map(([v, l]) => (
-                  <button
-                    key={v}
-                    type="button"
-                    onClick={() => setBoard(v)}
-                    className={
-                      "rounded-full px-3 py-1 font-semibold " +
-                      (board === v ? "bg-navy-900 text-white" : "border border-navy-900 text-navy-900 dark:border-gold-500 dark:text-gold-500")
-                    }
-                  >
-                    {l}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {board === "xp" ? (
-              <div className="mt-3 flex flex-wrap gap-2 text-sm">
-                {([["weekly", "This week"], ["monthly", "This month"], ["all", "All time"]] as const).map(([v, l]) => (
-                  <button
-                    key={v}
-                    type="button"
-                    onClick={() => setScope(v)}
-                    className={
-                      "rounded-full px-3 py-1 font-semibold " +
-                      (scope === v ? "bg-gold-500 text-navy-900" : "border border-navy-900 text-navy-900 dark:border-gold-500 dark:text-gold-500")
-                    }
-                  >
-                    {l}
-                  </button>
-                ))}
-              </div>
+  const [board, setBoard] = useState<Board>("xp");
+  const [period, setPeriod] = useState<Period>("weekly");
+  const { data, error, isLoading, mutate } = useLeaderboard(board, period);
+  const { rows, me } = parseBoard(data);
+  const meInTop = !!me && rows.some((r) => r.me);
+
+  const pill = (on: boolean, gold = false) =>
+    "rounded-full px-3 py-1 font-semibold " +
+    (on
+      ? gold ? "bg-gold-500 text-navy-900" : "bg-navy-900 text-white"
+      : "border border-navy-900 text-navy-900 dark:border-gold-500 dark:text-gold-500");
+
+  return (
+    <section className="card dark:text-white">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-black text-navy-900 dark:text-white">Leaderboards</h2>
+        <div className="flex flex-wrap gap-2 text-sm">
+          {BOARDS.map(([v, l]) => (
+            <button key={v} type="button" onClick={() => setBoard(v)} aria-pressed={board === v} className={pill(board === v)}>{l}</button>
+          ))}
+        </div>
+      </div>
+
+      {board === "xp" ? (
+        <div className="mt-3 flex flex-wrap gap-2 text-sm">
+          {PERIODS.map(([v, l]) => (
+            <button key={v} type="button" onClick={() => setPeriod(v)} aria-pressed={period === v} className={pill(period === v, true)}>{l}</button>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="mt-4">
+        {isLoading && !data ? (
+          <div className="space-y-2"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
+        ) : error && !data ? (
+          <div>
+            <p className="text-sm font-semibold">Couldn&apos;t load the board.</p>
+            <button type="button" onClick={() => mutate()} className="btn-ghost mt-2 px-3 py-2 text-sm">Try again</button>
+          </div>
+        ) : rows.length === 0 && !me ? (
+          <p className="text-sm text-neutral-600 dark:text-white/70">
+            {board === "xp" ? "No one is on this board yet. Practise or watch a lecture to earn XP and appear here." : "No verified mock scores yet. Finish a full mock to appear here."}
+          </p>
+        ) : (
+          <ol className="space-y-2">
+            {rows.map((r) => <Row key={r.key} r={r} board={board} />)}
+            {me && !meInTop ? (
+              <>
+                <li aria-hidden className="text-center text-neutral-400">⋯</li>
+                <Row r={me} board={board} />
+              </>
             ) : null}
-    
-            <ol className="mt-4 space-y-2">
-              {windowRows.map((r, i) => (
-                <li
-                  key={r.nickname}
-                  className={
-                    "flex items-center gap-3 rounded-xl border p-3 " +
-                    (r.me ? "border-gold-500 bg-gold-500/10" : "border-neutral-200 dark:border-navy-800")
-                  }
-                >
-                  <span className="w-8 text-center font-black text-navy-900 dark:text-white">{windowStart + i + 1}</span>
-                  <span className="text-xl" aria-hidden>{r.avatar}</span>
-                  <span className="flex-1 font-semibold">{r.nickname}</span>
-                  <span className="font-bold text-navy-900 dark:text-gold-500">
-                    {board === "mock" ? `${r.bestMock}/400` : `${r.xp} XP`}
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-3 text-xs text-neutral-500">
-              Students appear by nickname and avatar only. Full name and school are never public. Weekly boards reset every
-              Monday. Suspicious entries are held for integrity review.{" "}
-              <Link href="/app/settings" className="underline">Opt out in Settings</Link>
-            </p>
-          </section>
-    </>
-     );
+          </ol>
+        )}
+      </div>
+
+      <p className="mt-3 text-xs text-neutral-500">
+        Students appear by nickname and avatar only. Full name and school are never public.{" "}
+        <Link href="/app/settings" className="underline">Opt out in Settings</Link>
+      </p>
+    </section>
+  );
 }

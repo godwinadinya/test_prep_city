@@ -142,6 +142,10 @@ export function TargetStep({ initialScore = 250, onBack, onSaved }: { initialSco
   const suggestion = parseSuggestion(sug.data?.suggestion);
   const localOnly = inst.typed || course.typed;
 
+  // A gentle heads-up when the score is under the suggested one. It never blocks Continue.
+  const scoreNow = Number(score);
+  const belowSuggestion = !!suggestion && /^\d+$/.test(score.trim()) && scoreNow >= 1 && scoreNow < suggestion.low;
+
   async function save() {
     const n = Number(score);
     const instOk = inst.effective ?? (inst.typed ? { id: "", name: inst.text.trim() } : null);
@@ -222,6 +226,11 @@ export function TargetStep({ initialScore = 250, onBack, onSaved }: { initialSco
                 </>
               ) : "No cut-off data for this combination yet, so enter your own target."}
         </p>
+        {belowSuggestion && suggestion ? (
+          <p className="mt-1 text-xs font-semibold text-amber-800" role="status">
+            {scoreNow} is lower than the suggested {suggestion.low}. You can still continue.
+          </p>
+        ) : null}
       </div>
 
       {localOnly ? (

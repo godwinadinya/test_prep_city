@@ -36,7 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Skip to main content
         </a>
-          <GlobalLoadingBar />
+        <GlobalLoadingBar />
 
         <StoreProvider>
           {children}
